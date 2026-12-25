@@ -85,9 +85,30 @@ docker compose up -d --build
 | `EXPORTER_HOST` | No | `0.0.0.0` | Exporter listening host (mainly for direct `python run.py`) |
 | `LOG_LEVEL` | No | `INFO` | Logging level |
 | `RPC_TIMEOUT` | No | `10` | RPC timeout in seconds |
+| `CKB_DB_PATH` | No | empty (disabled) | Local CKB RocksDB directory visible to the exporter |
 | `BOOTNODES` | No | empty | Comma-separated bootnode IP list to check whether known bootnodes are currently banned by this node |
 
 > `BOOTNODES` is optional. If unset/empty, `ckb_banned_bootnodes_count` reports `0`.
+
+## Optional DB disk usage
+
+Choose one synced node on mainnet and one on testnet. Leave `CKB_DB_PATH` unset
+everywhere else. This is a manual choice. Compaction and retention can make disk
+usage differ across nodes even at the same tip.
+
+- Direct Python on Linux: set `CKB_DB_PATH=/srv/ckb/data/db` to the actual directory containing `CURRENT`. GNU `du` is required.
+- Docker: add `-v /srv/ckb/data/db:/ckb-db:ro -e CKB_DB_PATH=/ckb-db` to the run command.
+- Compose: uncomment the volume in `docker-compose.yml`, adjust the host path, set
+  `CKB_DB_PATH=/ckb-db` in `.env` and recreate the exporter.
+
+A background scan runs at startup and waits five minutes between scans.
+It measures allocated bytes like `du -s -B1`, excluding sibling directories
+such as indexer, logs and backups. A failed scan removes the size sample until
+the next successful scan. Check `ckb_db_scan_success` and exporter logs if missing.
+
+The Grafana **CKB DB Disk Usage** row follows only the chain filter. Each source
+is labelled by chain and node, so duplicate sources are visible and never summed.
+History starts with the first successful Prometheus scrape.
 
 ## Prometheus Scrape Example
 
@@ -136,6 +157,8 @@ The exporter uses `ckb_*` metric names aligned with CKB RPC semantics:
 
 | Metric | Source RPC / meaning |
 |---|---|
+| `ckb_db_size_bytes` | Allocated DB bytes on the selected node (optional) |
+| `ckb_db_scan_success` | Latest DB scan succeeded (1) or failed (0), optional |
 | `ckb_node_status` | Node connectivity status from `local_node_info` |
 | `ckb_node_info` | Node info labels from `local_node_info` |
 | `ckb_peers_outbound_count` | Outbound peers from `get_peers` |

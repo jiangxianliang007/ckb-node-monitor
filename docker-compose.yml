@@ -5,6 +5,9 @@ services:
     # Option B: Use pre-built image from GHCR (uncomment below, comment out 'build' above)
     # image: ghcr.io/jiangxianliang007/ckb-node-monitor:latest
     env_file: .env
+    # Only on the selected node per chain, set CKB_DB_PATH=/ckb-db in .env
+    # volumes:
+    #   - /absolute/path/to/ckb/data/db:/ckb-db:ro
     ports:
       - "${EXPORTER_PORT:-8090}:8090"
     restart: unless-stopped
