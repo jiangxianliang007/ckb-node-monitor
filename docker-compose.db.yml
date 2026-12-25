@@ -1,0 +1,11 @@
+services:
+  ckb-exporter:
+    environment:
+      CKB_DB_PATH: /ckb-db
+    volumes:
+      - type: bind
+        source: "${CKB_DB_HOST_PATH:?Set CKB_DB_HOST_PATH to the absolute host data/db path}"
+        target: /ckb-db
+        read_only: true
+        bind:
+          create_host_path: false

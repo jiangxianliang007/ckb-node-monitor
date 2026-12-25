@@ -85,7 +85,8 @@ docker compose up -d --build
 | `EXPORTER_HOST` | No | `0.0.0.0` | Exporter listening host (mainly for direct `python run.py`) |
 | `LOG_LEVEL` | No | `INFO` | Logging level |
 | `RPC_TIMEOUT` | No | `10` | RPC timeout in seconds |
-| `CKB_DB_PATH` | No | empty (disabled) | Local CKB RocksDB directory visible to the exporter |
+| `CKB_DB_PATH` | No | empty (disabled) | Local CKB RocksDB directory visible to the exporter (set automatically by the DB Compose file) |
+| `CKB_DB_HOST_PATH` | Only with `docker-compose.db.yml` | - | Absolute host DB path mounted read-only by Compose |
 | `BOOTNODES` | No | empty | Comma-separated bootnode IP list to check whether known bootnodes are currently banned by this node |
 
 > `BOOTNODES` is optional. If unset/empty, `ckb_banned_bootnodes_count` reports `0`.
@@ -98,8 +99,25 @@ usage differ across nodes even at the same tip.
 
 - Direct Python on Linux: set `CKB_DB_PATH=/srv/ckb/data/db` to the actual directory containing `CURRENT`. GNU `du` is required.
 - Docker: add `-v /srv/ckb/data/db:/ckb-db:ro -e CKB_DB_PATH=/ckb-db` to the run command.
-- Compose: uncomment the volume in `docker-compose.yml`, adjust the host path, set
-  `CKB_DB_PATH=/ckb-db` in `.env` and recreate the exporter.
+
+### Docker Compose on Linux
+
+On the two selected hosts, keep `docker-compose.db.yml` alongside the existing
+`docker-compose.yml`. Edit only `.env`, adjusting the absolute host path:
+
+```dotenv
+COMPOSE_FILE=docker-compose.yml:docker-compose.db.yml
+CKB_DB_HOST_PATH=/srv/ckb/data/db
+```
+
+Run `docker compose up -d ckb-exporter` from that directory without `-f`.
+The optional file mounts the existing DB read-only at `/ckb-db` and sets
+`CKB_DB_PATH` inside the container. A missing host directory fails startup
+instead of creating an empty directory. Leave both lines commented on other
+nodes. To disable, remove both lines and recreate the exporter. If you already
+added a manual DB mount, remove it before switching to this setup.
+
+### Sampling and display
 
 A background scan runs at startup and waits five minutes between scans.
 It measures allocated bytes like `du -s -B1`, excluding sibling directories
