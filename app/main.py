@@ -7,6 +7,7 @@ from flask import Flask, Response, g, jsonify, request
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from .config import Config, load_config
+from .db_size import start_db_monitor
 from .metrics import MetricsCollector
 from .rpc import RpcGet
 
@@ -26,6 +27,8 @@ def create_app(config: Config | None = None) -> Flask:
         "node_location": cfg.node_location,
     }
     collector = MetricsCollector(rpc_client, labels)
+    if cfg.db_path:
+        start_db_monitor(cfg.db_path, collector.registry, labels)
 
     @app.before_request
     def log_request_start() -> None:

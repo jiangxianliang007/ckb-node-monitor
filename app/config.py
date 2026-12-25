@@ -21,6 +21,7 @@ class Config:
     log_level: str
     rpc_timeout: int
     bootnodes: list[str]
+    db_path: str = ""
 
 
 def load_config() -> Config:
@@ -64,4 +65,5 @@ def load_config() -> Config:
         log_level=log_level,
         rpc_timeout=rpc_timeout,
         bootnodes=bootnodes,
+        db_path=os.getenv("CKB_DB_PATH", "").strip(),
     )
