@@ -2721,7 +2721,7 @@
       "targets": [
         {
           "expr": "ckb_db_size_bytes{chain=~\"$chain\"}",
-          "legendFormat": "{{chain}} · {{node_name}}",
+          "legendFormat": "{{chain}}",
           "refId": "A",
           "instant": true,
           "range": false
